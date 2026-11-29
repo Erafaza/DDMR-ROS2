@@ -13,7 +13,8 @@ from typing import List
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription, LaunchService
-from launch.actions import ExecuteProcess, IncludeLaunchDescription, TimerAction
+from launch.actions import (ExecuteProcess, IncludeLaunchDescription, RegisterEventHandler, Shutdown, TimerAction,)
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 
@@ -243,10 +244,23 @@ def main() -> int:
                 str(BASE_DIR / "script" / "Controller" / "control.py"),
                 "--ros-args",
                 "-p", "use_sim_time:=true",
+                "-p", "nav_mode:=closest_ball",  # Change to "dfs_explore" for 3-way brute-force
             ],
             output="screen",
         )
         actions.append(TimerAction(period=6.0, actions=[chaser_proc]))
+        actions.append(
+            RegisterEventHandler(
+                OnProcessExit(
+                    target_action=chaser_proc,
+                    on_exit=lambda event, context: (
+                        [Shutdown(reason="Mission complete: ball delivered to finish line.")]
+                        if event.returncode == 0
+                        else []
+                    ),
+                )
+            )
+        )
 
     ls = LaunchService(noninteractive=True)
     ls.include_launch_description(LaunchDescription(actions))
