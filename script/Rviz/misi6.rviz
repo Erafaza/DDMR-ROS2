@@ -1,0 +1,218 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+  - Class: rviz_common/Time
+    Experimental: false
+    Name: Time
+    SyncMode: 0
+    SyncSource: ""
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Enabled: true
+      Name: Grid
+      Plane Cell Count: 20
+      Cell Size: 1
+      Color: 160; 160; 164
+    - Class: rviz_default_plugins/RobotModel
+      Enabled: true
+      Name: RobotModel
+      Description Source: Topic
+      Description Topic:
+        Depth: 1
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        Value: /robot_description
+      Visual Enabled: true
+      Collision Enabled: false
+    - Class: rviz_default_plugins/TF
+      Enabled: false
+      Name: TF
+      Show Axes: true
+      Show Names: false
+    - Class: rviz_default_plugins/Odometry
+      Enabled: true
+      Name: Odometry
+      Keep: 80
+      Angle Tolerance: 0.1
+      Position Tolerance: 0.1
+      Shape:
+        Alpha: 0.9
+        Color: 255; 25; 0
+        Head Length: 0.06
+        Head Radius: 0.03
+        Shaft Length: 0.14
+        Shaft Radius: 0.012
+        Value: Arrow
+      Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        Value: /odom
+    - Class: rviz_default_plugins/Path
+      Enabled: true
+      Name: Trajectory
+      Color: 0; 220; 120
+      Line Style: Lines
+      Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        Value: /trajectory
+    - Class: rviz_default_plugins/Camera
+      Enabled: true
+      Name: Camera
+      Image Rendering: background
+      Overlay Alpha: 0.0
+      Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        Value: /camera_fpv/image
+    - Class: rviz_default_plugins/Image
+      Enabled: false
+      Name: Top-Down Maze Camera
+      Normalize Range: true
+      Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        Value: /camera_top/image
+    - Class: rviz_default_plugins/LaserScan
+      Enabled: false
+      Name: LaserScan
+      Size (m): 0.03
+      Style: Flat Squares
+      Color Transformer: Intensity
+      Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        Value: /scan
+    - Class: rviz_imu_plugin/Imu
+      Enabled: false
+      Name: Imu
+      Box Properties:
+        Enable box: false
+      Axes Properties:
+        Enable axes: true
+        Axes scale: 0.06
+      Acceleration Properties:
+        Enable acceleration: true
+        Acceleration scale: 0.04
+      Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        Value: /imu
+    - - Class: rviz_default_plugins/PointCloud2
+        Enabled: true
+        Name: PointCloud2 Lidar
+        Alpha: 0.95
+        Autocompute Intensity Bounds: true
+        Autocompute Value Bounds:
+          Max Value: 0.78
+          Min Value: 0.08
+          Value: false
+        Axis: Z
+        Color Transformer: AxisColor
+        Decay Time: 0
+        Invert Rainbow: false
+        Size (Pixels): 2
+        Style: Points
+        Use Rainbow: true
+        Topic:
+          Depth: 1
+          Durability Policy: Volatile
+          Reliability Policy: Best Effort
+          Value: /lidar_3d/map
+    - Class: rviz_default_plugins/PointCloud2
+      Enabled: false
+      Name: PointCloud2 Camera
+      Alpha: 1.0
+      Autocompute Value Bounds:
+        Max Value: 0.80
+        Min Value: 0.05
+        Value: false
+      Axis: Z
+      Color Transformer: AxisColor
+      Decay Time: 10.0
+      Invert Rainbow: false
+      Size (Pixels): 2
+      Style: Points
+      Use Rainbow: true
+      Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        Value: /camera_fpv/points
+    - Class: rviz_default_plugins/DepthCloud
+      Enabled: false
+      Name: DepthCloud
+      Alpha: 1.0
+      Decay Time: 10.0
+      Size (m): 0.015
+      Style: Flat Squares
+      Depth Map Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        Value: /camera_fpv/depth_image
+      Color Image Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        Value: /camera_fpv/image
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: odom
+    Frame Rate: 15
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/Interact
+      Hide Inactive Objects: true
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+    - Class: rviz_default_plugins/FocusCamera
+    - Class: rviz_default_plugins/Measure
+      Line color: 128; 128; 0
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 7.5
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 0.15
+      Name: Current View
+      Pitch: 0.65
+      Target Frame: <Fixed Frame>
+      Yaw: 2.35
+    Saved:
+      - Class: rviz_default_plugins/Orbit
+        Distance: 7.5
+        Focal Point:
+          X: 0
+          Y: 0
+          Z: 0.15
+        Name: 1_3D_Perspective
+        Pitch: 0.65
+        Target Frame: <Fixed Frame>
+        Yaw: 2.35
+      - Class: rviz_default_plugins/Orbit
+        Distance: 17.5
+        Focal Point:
+          X: 0
+          Y: 0
+          Z: 0.375
+        Name: 2_TopDown_Gazebo_POV
+        Pitch: 1.56
+        Target Frame: <Fixed Frame>
+        Yaw: -1.5708
+Window Geometry:
+  Height: 920
+  Width: 1500
