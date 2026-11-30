@@ -1,2 +1,8 @@
-recordings/
 __pycache__/
+*.pyc
+.cache/
+.vscode/
+recordings/
+maze_world.sdf
+script/Gazebo/maze_world.sdf
+script/Rviz/*.rviz
