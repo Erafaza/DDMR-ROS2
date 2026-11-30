@@ -34,9 +34,9 @@ Visualization Manager:
       Show Axes: true
       Show Names: false
     - Class: rviz_default_plugins/Odometry
-      Enabled: true
+      Enabled: false
       Name: Odometry
-      Keep: 80
+      Keep: 1
       Angle Tolerance: 0.1
       Position Tolerance: 0.1
       Shape:
@@ -55,8 +55,16 @@ Visualization Manager:
     - Class: rviz_default_plugins/Path
       Enabled: true
       Name: Trajectory
-      Color: 0; 220; 120
-      Line Style: Lines
+      Alpha: 1.0
+      Buffer Length: 1
+      Color: 0; 255; 0
+      Line Style: Billboards
+      Line Width: 0.018
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0.01
+      Pose Style: None
       Topic:
         Depth: 1
         Durability Policy: Volatile
@@ -108,27 +116,27 @@ Visualization Manager:
         Durability Policy: Volatile
         Reliability Policy: Best Effort
         Value: /imu
-    - - Class: rviz_default_plugins/PointCloud2
-        Enabled: true
-        Name: PointCloud2 Lidar
-        Alpha: 0.95
-        Autocompute Intensity Bounds: true
-        Autocompute Value Bounds:
-          Max Value: 0.78
-          Min Value: 0.08
-          Value: false
-        Axis: Z
-        Color Transformer: AxisColor
-        Decay Time: 0
-        Invert Rainbow: false
-        Size (Pixels): 2
-        Style: Points
-        Use Rainbow: true
-        Topic:
-          Depth: 1
-          Durability Policy: Volatile
-          Reliability Policy: Best Effort
-          Value: /lidar_3d/map
+    - Class: rviz_default_plugins/PointCloud2
+      Enabled: true
+      Name: PointCloud2 Lidar
+      Alpha: 1.0
+      Autocompute Intensity Bounds: true
+      Autocompute Value Bounds:
+        Max Value: 0.78
+        Min Value: 0.0
+        Value: false
+      Axis: Z
+      Color Transformer: AxisColor
+      Decay Time: 15.0
+      Invert Rainbow: false
+      Size (m): 0.012
+      Style: Flat Squares
+      Use Rainbow: true
+      Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        Value: /lidar_3d/points
     - Class: rviz_default_plugins/PointCloud2
       Enabled: false
       Name: PointCloud2 Camera
@@ -139,7 +147,7 @@ Visualization Manager:
         Value: false
       Axis: Z
       Color Transformer: AxisColor
-      Decay Time: 10.0
+      Decay Time: 8.0
       Invert Rainbow: false
       Size (Pixels): 2
       Style: Points
@@ -153,7 +161,7 @@ Visualization Manager:
       Enabled: false
       Name: DepthCloud
       Alpha: 1.0
-      Decay Time: 10.0
+      Decay Time: 8.0
       Size (m): 0.015
       Style: Flat Squares
       Depth Map Topic:
@@ -170,7 +178,7 @@ Visualization Manager:
   Global Options:
     Background Color: 48; 48; 48
     Fixed Frame: odom
-    Frame Rate: 15
+    Frame Rate: 20
   Name: root
   Tools:
     - Class: rviz_default_plugins/Interact

@@ -30,7 +30,7 @@ RVIZ_BAG_TOPICS: List[str] = [
     "/joint_states",
     "/robot_description",
     "/scan",
-    "/scan/points",
+    "/lidar_3d/points",
     "/odom",
     "/trajectory",
     "/imu",

@@ -44,16 +44,9 @@ class OptimizationProfile:
     # Cached downscaled brick texture size (keeps all 286 separate walls intact)
     wall_texture_max_px: int = 256
 
-    # 3D LiDAR & RGB-D PointCloud2 settings
-    lidar_vertical_samples: int = 16
-    lidar_decay_time: float = 25.0
-    # 3D LiDAR & RGB-D PointCloud2 settings (MOGI-ROS clean rendering)
-    lidar_vertical_samples: int = 32
-    lidar_3d_h_samples: int = 640
-    lidar_3d_fps: float = 8.0
-    lidar_decay_time: float = 12.0
+    # RViz2 PointCloud2 visual decay (0.0 = live scan, 15.0-30.0 = persistent rainbow walls)
+    lidar_decay_time: float = 15.0
     camera_cloud_decay_time: float = 8.0
-    camera_cloud_decay_time: float = 10.0
 
     # Robot camera settings
     fpv_width: int = 480
@@ -69,9 +62,9 @@ class OptimizationProfile:
     top_fps: float = 8.0
     top_fov_rad: float = 0.785398
 
-    # RViz2 & Trajectory optimization
-    rviz_fps: int = 15
-    trajectory_min_dist: float = 0.05
+    # RViz2 & Trajectory settings
+    rviz_fps: int = 20
+    trajectory_min_dist: float = 0.08
     trajectory_max_points: int = 1500
 
 
@@ -84,7 +77,6 @@ PROFILES: Dict[str, OptimizationProfile] = {
         physics_step_size=0.004,
         physics_update_rate=250,
         wall_texture_max_px=128,
-        lidar_vertical_samples=8,
         lidar_decay_time=8.0,
         camera_cloud_decay_time=3.0,
         fpv_width=320,
@@ -96,8 +88,8 @@ PROFILES: Dict[str, OptimizationProfile] = {
         top_width=512,
         top_height=512,
         top_fps=5.0,
-        rviz_fps=12,
-        trajectory_min_dist=0.08,
+        rviz_fps=15,
+        trajectory_min_dist=0.10,
         trajectory_max_points=1000,
     ),
     "quality": OptimizationProfile(
@@ -107,9 +99,8 @@ PROFILES: Dict[str, OptimizationProfile] = {
         physics_step_size=0.002,
         physics_update_rate=500,
         wall_texture_max_px=512,
-        lidar_vertical_samples=24,
-        lidar_decay_time=60.0,
-        camera_cloud_decay_time=25.0,
+        lidar_decay_time=30.0,
+        camera_cloud_decay_time=15.0,
         fpv_width=640,
         fpv_height=480,
         fpv_fps=20.0,
@@ -119,8 +110,8 @@ PROFILES: Dict[str, OptimizationProfile] = {
         top_width=640,
         top_height=640,
         top_fps=10.0,
-        rviz_fps=20,
-        trajectory_min_dist=0.04,
+        rviz_fps=30,
+        trajectory_min_dist=0.06,
         trajectory_max_points=2500,
     ),
 }
@@ -370,17 +361,15 @@ def inject_overhead_camera_and_optimize_world(
 
 
 # ---------------------------------------------------------------------------
-# 4. SensorConfig & MOGI-ROS Style RViz2 Configuration
+# 4. Natural MOGI-ROS SensorConfig & RViz2 Configuration
 # ---------------------------------------------------------------------------
 def build_sensor_config(profile: OptimizationProfile):
-    """Build a 2D + MOGI-ROS 3D LiDAR & RGB-D SensorConfig tuned to the active profile."""
+    """Keep MOGI-ROS 3D LiDAR natural (no downscaling) while tuning camera resolutions."""
     from script.Gazebo import sensor
 
     return sensor.SensorConfig(
+        enable_lidar=True,
         enable_3d_lidar=True,
-        lidar_3d_h_samples=profile.lidar_3d_h_samples,
-        lidar_3d_v_samples=profile.lidar_vertical_samples,
-        lidar_3d_update_rate=profile.lidar_3d_fps,
         enable_fpv_rgbd=True,
         fpv_width=profile.fpv_width,
         fpv_height=profile.fpv_height,
@@ -395,8 +384,19 @@ def get_overhead_tf_spec(camera_z: float) -> Tuple[str, str, Tuple[float, float,
     return ("odom", OVERHEAD_FRAME_ID, (0.0, 0.0, camera_z, 0.0, 1.5707963, 1.5707963))
 
 
-_SAVED_VIEWS_YAML = """    Saved:
-      - Class: rviz_default_plugins/Orbit
+def _resolve_orbit_view_class() -> str:
+    """Use custom Left/Middle-swapped Orbit controller if built, else standard RViz2 Orbit."""
+    try:
+        from ament_index_python.packages import PackageNotFoundError, get_package_prefix
+        get_package_prefix("rviz_swapped_orbit")
+        return "rviz_swapped_orbit/SwappedOrbit"
+    except (ImportError, PackageNotFoundError):
+        return "rviz_default_plugins/Orbit"
+
+
+def _saved_views_yaml(orbit_cls: str) -> str:
+    return f"""    Saved:
+      - Class: {orbit_cls}
         Distance: 7.5
         Focal Point:
           X: 0
@@ -406,7 +406,7 @@ _SAVED_VIEWS_YAML = """    Saved:
         Pitch: 0.65
         Target Frame: <Fixed Frame>
         Yaw: 2.35
-      - Class: rviz_default_plugins/Orbit
+      - Class: {orbit_cls}
         Distance: 17.5
         Focal Point:
           X: 0
@@ -423,10 +423,18 @@ def write_optimized_rviz_config(
     profile: OptimizationProfile,
     force_overwrite: bool = False,
 ) -> Path:
-    """Mode 1 (misi6.rviz): Interactive 3D perspective + MOGI-ROS crisp 3D LiDAR."""
+    """Mode 1 (misi6.rviz): Interactive 3D perspective + natural MOGI-ROS 3D LiDAR + smooth trajectory."""
+    orbit_cls = _resolve_orbit_view_class()
+
     if config_path.exists() and not force_overwrite:
         existing = config_path.read_text(encoding="utf-8")
-        if "2_TopDown_Gazebo_POV" in existing and "/lidar_3d/map" in existing:
+        if (
+            "2_TopDown_Gazebo_POV" in existing
+            and "Value: /lidar_3d/points" in existing
+            and "Line Style: Billboards" in existing
+            and f"Class: {orbit_cls}" in existing
+            and "- - Class:" not in existing
+        ):
             return config_path
 
     rviz_yaml = f"""Panels:
@@ -465,9 +473,9 @@ Visualization Manager:
       Show Axes: true
       Show Names: false
     - Class: rviz_default_plugins/Odometry
-      Enabled: true
+      Enabled: false
       Name: Odometry
-      Keep: 80
+      Keep: 1
       Angle Tolerance: 0.1
       Position Tolerance: 0.1
       Shape:
@@ -486,8 +494,16 @@ Visualization Manager:
     - Class: rviz_default_plugins/Path
       Enabled: true
       Name: Trajectory
-      Color: 0; 220; 120
-      Line Style: Lines
+      Alpha: 1.0
+      Buffer Length: 1
+      Color: 0; 255; 0
+      Line Style: Billboards
+      Line Width: 0.018
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0.01
+      Pose Style: None
       Topic:
         Depth: 1
         Durability Policy: Volatile
@@ -539,27 +555,27 @@ Visualization Manager:
         Durability Policy: Volatile
         Reliability Policy: Best Effort
         Value: /imu
-    - - Class: rviz_default_plugins/PointCloud2
-        Enabled: true
-        Name: PointCloud2 Lidar
-        Alpha: 0.95
-        Autocompute Intensity Bounds: true
-        Autocompute Value Bounds:
-          Max Value: 0.78
-          Min Value: 0.08
-          Value: false
-        Axis: Z
-        Color Transformer: AxisColor
-        Decay Time: 0
-        Invert Rainbow: false
-        Size (Pixels): 2
-        Style: Points
-        Use Rainbow: true
-        Topic:
-          Depth: 1
-          Durability Policy: Volatile
-          Reliability Policy: Best Effort
-          Value: /lidar_3d/map
+    - Class: rviz_default_plugins/PointCloud2
+      Enabled: true
+      Name: PointCloud2 Lidar
+      Alpha: 1.0
+      Autocompute Intensity Bounds: true
+      Autocompute Value Bounds:
+        Max Value: 0.78
+        Min Value: 0.0
+        Value: false
+      Axis: Z
+      Color Transformer: AxisColor
+      Decay Time: {profile.lidar_decay_time}
+      Invert Rainbow: false
+      Size (m): 0.012
+      Style: Flat Squares
+      Use Rainbow: true
+      Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        Value: /lidar_3d/points
     - Class: rviz_default_plugins/PointCloud2
       Enabled: false
       Name: PointCloud2 Camera
@@ -613,7 +629,7 @@ Visualization Manager:
       Line color: 128; 128; 0
   Views:
     Current:
-      Class: rviz_default_plugins/Orbit
+      Class: {orbit_cls}
       Distance: 7.5
       Focal Point:
         X: 0
@@ -623,7 +639,7 @@ Visualization Manager:
       Pitch: 0.65
       Target Frame: <Fixed Frame>
       Yaw: 2.35
-{_SAVED_VIEWS_YAML}
+{_saved_views_yaml(orbit_cls)}
 Window Geometry:
   Height: 920
   Width: 1500
@@ -637,10 +653,16 @@ def write_lidar_topdown_rviz_config(
     profile: OptimizationProfile,
     force_overwrite: bool = False,
 ) -> Path:
-    """Mode 2 (misi6_lidar_top.rviz): Gazebo top-down POV, LiDAR-only, 100% interactive."""
+    """Mode 2 (misi6_lidar_top.rviz): Gazebo top-down POV, natural 3D LiDAR-only."""
+    orbit_cls = _resolve_orbit_view_class()
+
     if config_path.exists() and not force_overwrite:
         existing = config_path.read_text(encoding="utf-8")
-        if "2_TopDown_Gazebo_POV" in existing and "/lidar_3d/points" in existing:
+        if (
+            "2_TopDown_Gazebo_POV" in existing
+            and "Value: /lidar_3d/points" in existing
+            and f"Class: {orbit_cls}" in existing
+        ):
             return config_path
 
     rviz_yaml = f"""Panels:
@@ -673,7 +695,7 @@ Visualization Manager:
     - Class: rviz_default_plugins/PointCloud2
       Enabled: true
       Name: PointCloud2 Lidar
-      Alpha: 0.9
+      Alpha: 1.0
       Autocompute Intensity Bounds: true
       Autocompute Value Bounds:
         Max Value: 0.78
@@ -681,10 +703,10 @@ Visualization Manager:
         Value: false
       Axis: Z
       Color Transformer: AxisColor
-      Decay Time: 60.0
+      Decay Time: 25.0
       Invert Rainbow: false
-      Size (Pixels): 2
-      Style: Points
+      Size (m): 0.012
+      Style: Flat Squares
       Use Rainbow: true
       Topic:
         Depth: 1
@@ -715,7 +737,7 @@ Visualization Manager:
     - Class: rviz_default_plugins/FocusCamera
   Views:
     Current:
-      Class: rviz_default_plugins/Orbit
+      Class: {orbit_cls}
       Distance: 17.5
       Focal Point:
         X: 0
@@ -725,7 +747,7 @@ Visualization Manager:
       Pitch: 1.56
       Target Frame: <Fixed Frame>
       Yaw: -1.5708
-{_SAVED_VIEWS_YAML}
+{_saved_views_yaml(orbit_cls)}
 Window Geometry:
   Height: 920
   Width: 1500
